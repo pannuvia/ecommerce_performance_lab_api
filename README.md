@@ -106,8 +106,8 @@ Para reproduzir os perfis de lentidão e erro, rode por pouco tempo e somente co
 $env:RATE = "80"
 $env:DURATION = "20s"
 $env:THINK_TIME_SECONDS = "0"
-$env:PREALLOCATED_VUS = "100"
-$env:MAX_VUS = "150"
+$env:PREALLOCATED_VUS = "150"
+$env:MAX_VUS = "200"
 $env:K6_WEB_DASHBOARD = "true"
 $env:K6_WEB_DASHBOARD_PERIOD = "5s"
 $env:K6_WEB_DASHBOARD_EXPORT = "reports/open-dashboard.html"
@@ -134,6 +134,6 @@ k6 run test/k6/scenarios/open.js
 
 ### Resultados e dashboards
 
-Na execução de referência, `/products` teve duração média de 778,40 ms, `/search/products` de 1.930 ms e `/orders` apresentou 27,13% de respostas 5xx sob o modelo aberto. As requisições foram válidas; os 503 observados são erros da aplicação. Os thresholds excedidos fazem o k6 retornar código diferente de zero nesse cenário.
+Na execução de referência, `/products` teve duração média de 779,31 ms, `/search/products` de 1.930 ms e `/orders` apresentou 25,48% de respostas 5xx sob o modelo aberto. As 1.601 iterações do modelo aberto foram concluídas sem iterações descartadas. As requisições foram válidas; os 503 observados são erros da aplicação. Os thresholds excedidos fazem o k6 retornar código diferente de zero nesse cenário.
 
 Os HTML exportados e os detalhes da execução estão em `reports/closed-dashboard.html`, `reports/open-dashboard.html` e `reports/performance-evidence.md`. Os resultados variam conforme a máquina e a taxa efetiva de requisições. Consulte o relatório para os parâmetros e valores medidos.

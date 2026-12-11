@@ -73,3 +73,67 @@ npm test
 ```
 
 Os testes usam Jest e Supertest e executam localmente sem serviços externos.
+
+## Testes de performance com k6
+
+Os cenários de carga ficam em `test/k6` e usam esta API iniciada localmente.
+
+### Como executar
+
+Requisitos: k6 0.49 ou superior. Em um primeiro terminal, na raiz do projeto:
+
+```powershell
+npm install
+npm start
+```
+
+Em outro terminal, também na raiz do projeto, execute o modelo fechado:
+
+```powershell
+$env:API_BASE_URL = "http://localhost:3000"
+k6 run test/k6/scenarios/closed.js
+```
+
+Para executar o modelo aberto com taxa padrão de 2 iterações/s durante 1 minuto:
+
+```powershell
+k6 run test/k6/scenarios/open.js
+```
+
+Para reproduzir os perfis de lentidão e erro, rode por pouco tempo e somente contra a API local:
+
+```powershell
+$env:RATE = "80"
+$env:DURATION = "20s"
+$env:THINK_TIME_SECONDS = "0"
+$env:PREALLOCATED_VUS = "100"
+$env:MAX_VUS = "150"
+$env:K6_WEB_DASHBOARD = "true"
+$env:K6_WEB_DASHBOARD_PERIOD = "5s"
+$env:K6_WEB_DASHBOARD_EXPORT = "reports/open-dashboard.html"
+k6 run test/k6/scenarios/open.js
+```
+
+### Conceitos utilizados
+
+| Conceito | Onde e como foi aplicado |
+|---|---|
+| Ramp-up e ramp-down (`stages`) | `test/k6/scenarios/closed.js` usa `ramping-vus`: sobe de 0 para 3 e 5 VUs e depois reduz para 0. |
+| Think time (`sleep`) | `test/k6/lib/workload.js` pausa entre chamadas do fluxo fechado; `THINK_TIME_SECONDS` configura a duração. |
+| Checks | `test/k6/lib/api.js` verifica os status HTTP esperados; o fluxo também valida que as respostas de listagem contêm `items`. |
+| Thresholds | `test/k6/lib/metrics.js` define duração média máxima de 400 ms, erros 5xx abaixo de 1%, falhas HTTP e taxa mínima de checks aprovados. |
+| Dados únicos | `test/k6/lib/workload.js` cria usuários em `/auth/register` com e-mail baseado em VU, iteração, horário e valor aleatório. |
+| Reaproveitamento de request | `test/k6/lib/setup.js` obtém um JWT em `/auth/login`; o token é enviado no header `Authorization` ao consultar `/orders`. |
+| Variáveis de ambiente | URL, credenciais, taxa, duração, VUs e think time podem ser configurados por `API_BASE_URL`, `API_EMAIL`, `API_PASSWORD`, `RATE`, `DURATION`, `PREALLOCATED_VUS`, `MAX_VUS` e `THINK_TIME_SECONDS`. |
+| Massa externa com `SharedArray` | `test/k6/data/catalog.json` contém categorias e termos de busca; `test/k6/lib/data.js` carrega e compartilha essa massa. |
+| Função `setup` | `test/k6/lib/setup.js` autentica uma vez antes do cenário e retorna o token para os VUs. |
+| Métricas customizadas | `test/k6/lib/metrics.js` registra a duração de cada endpoint e a taxa de respostas 5xx. |
+| Modelo fechado | `test/k6/scenarios/closed.js` baseia a carga no número de VUs (`ramping-vus`). |
+| Modelo aberto | `test/k6/scenarios/open.js` usa `constant-arrival-rate`, baseado em iterações por segundo. |
+| Modularização | Cenários, preparação da autenticação, fluxo, métricas e dados ficam em módulos separados em `test/k6`. |
+
+### Resultados e dashboards
+
+Na execução de referência, `/products` teve duração média de 778,40 ms, `/search/products` de 1.930 ms e `/orders` apresentou 27,13% de respostas 5xx sob o modelo aberto. As requisições foram válidas; os 503 observados são erros da aplicação. Os thresholds excedidos fazem o k6 retornar código diferente de zero nesse cenário.
+
+Os HTML exportados e os detalhes da execução estão em `reports/closed-dashboard.html`, `reports/open-dashboard.html` e `reports/performance-evidence.md`. Os resultados variam conforme a máquina e a taxa efetiva de requisições. Consulte o relatório para os parâmetros e valores medidos.

@@ -1,0 +1,18 @@
+[
+  {
+    "category": "Computers",
+    "searchTerm": "Notebook"
+  },
+  {
+    "category": "Smartphones",
+    "searchTerm": "Smartphone"
+  },
+  {
+    "category": "Audio",
+    "searchTerm": "Headphone"
+  },
+  {
+    "category": "Gaming",
+    "searchTerm": "Gaming"
+  }
+]
